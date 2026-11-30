@@ -1,0 +1,25 @@
+{
+  "name": "azure-baseline-webapp",
+  "version": "1.0.0",
+  "description": "Secure Azure App Service baseline with Terraform, GitHub and Azure DevOps CI/CD Built step by step: subscription, budget, Azure Boards, GitHub, Terraform, CI/CD",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node src/server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LakshmiS007/azure-baseline-webapp.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/LakshmiS007/azure-baseline-webapp/issues"
+  },
+  "homepage": "https://github.com/LakshmiS007/azure-baseline-webapp#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}

@@ -1,0 +1,28 @@
+# Dependencies: installed fresh inside the image by npm ci
+node_modules
+npm-debug.log*
+
+# Git history: big and not needed to run the app
+.git
+.gitignore
+
+# Secrets and local settings: must NEVER go into an image
+.env
+.env.*
+*.pem
+*.key
+
+# Infrastructure and pipeline files: not part of the app
+infra
+terraform
+*.tf
+*.tfstate*
+.terraform
+azure-pipelines*.yml
+.github
+
+# Docker files themselves and editor junk
+Dockerfile
+.dockerignore
+.vscode
+*.md
