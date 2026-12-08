@@ -50,3 +50,10 @@ variable "tags" {
 locals {
   name_suffix = "${var.workload}-${var.environment}" # e.g. baseline-dev
 }
+
+variable "app_service_sku" {
+  description = "App Service plan SKU (P0v3 preferred; B1 if trial quota blocks Premium)"
+  type        = string
+  default     = "P0v3"
+}
+
