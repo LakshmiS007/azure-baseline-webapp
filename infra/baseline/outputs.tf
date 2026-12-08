@@ -13,3 +13,23 @@ output "subnet_ids" {
     private_endpoints = azurerm_subnet.private_endpoints.id
   }
 }
+
+output "private_dns_zone_ids" {
+  value = { for k, z in azurerm_private_dns_zone.this : k => z.id }
+}
+
+output "sql_server_fqdn" {
+  value = azurerm_mssql_server.main.fully_qualified_domain_name
+}
+
+output "key_vault_name" {
+  value = azurerm_key_vault.main.name
+}
+
+output "app_storage_account_name" {
+  value = azurerm_storage_account.app.name
+}
+
+output "private_endpoint_ips" {
+  value = { for k, pe in azurerm_private_endpoint.this : k => pe.private_service_connection[0].private_ip_address }
+}
