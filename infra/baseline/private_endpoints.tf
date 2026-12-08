@@ -4,6 +4,7 @@ locals {
     sql   = { resource_id = azurerm_mssql_server.main.id, subresource = "sqlServer" }
     vault = { resource_id = azurerm_key_vault.main.id, subresource = "vault" }
     blob  = { resource_id = azurerm_storage_account.app.id, subresource = "blob" }
+    web   = { resource_id = azurerm_linux_web_app.main.id, subresource = "sites" }
   }
 }
 
