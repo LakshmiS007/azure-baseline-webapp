@@ -45,3 +45,7 @@ terraform.rc
 node_modules/
 npm-debug.log*
 .env
+
+# Terraform saved plan files (can contain sensitive values)
+tfplan
+*.tfplan
