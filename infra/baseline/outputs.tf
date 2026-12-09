@@ -44,3 +44,8 @@ output "web_app_default_hostname" {
 output "web_app_principal_id" {
   value = azurerm_linux_web_app.main.identity[0].principal_id
 }
+
+output "appgw_public_ip" {
+  description = "Public IP of App Gateway (null when enable_appgw = false)"
+  value       = one(azurerm_public_ip.appgw[*].ip_address)
+}

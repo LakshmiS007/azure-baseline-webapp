@@ -56,4 +56,8 @@ variable "app_service_sku" {
   type        = string
   default     = "P0v3"
 }
-
+variable "enable_appgw" {
+  description = "Deploy App Gateway WAF_v2 (costly: turn on to test, off to destroy)"
+  type        = bool
+  default     = false
+}
