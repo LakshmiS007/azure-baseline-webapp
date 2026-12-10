@@ -1,0 +1,115 @@
+trigger:
+  branches:
+    include: [main]
+  paths:
+    include: [infra/baseline, pipelines/infra.yml]
+
+pr:
+  branches:
+    include: [main]
+  paths:
+    include: [infra/baseline, pipelines/infra.yml]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: tf-baseline-dev # subscription_id, sql_admin_object_id
+  - name: TF_VERSION
+    value: 1.16.3 # same version as the laptop
+  - name: TF_IN_AUTOMATION
+    value: "true"
+  - name: ARM_USE_OIDC
+    value: "true" # passwordless login
+  - name: ARM_SUBSCRIPTION_ID
+    value: $(subscription_id)
+
+stages:
+  - stage: Plan
+    jobs:
+      - job: plan
+        steps:
+          - checkout: self
+
+          - bash: |
+              set -euo pipefail
+              ZIP="terraform_$(TF_VERSION)_linux_amd64.zip"
+              URL="https://releases.hashicorp.com/terraform/$(TF_VERSION)"
+              curl -fsSLO "$URL/$ZIP"
+              curl -fsSL "$URL/terraform_$(TF_VERSION)_SHA256SUMS" | grep "$ZIP" | sha256sum -c -
+              sudo unzip -o "$ZIP" terraform -d /usr/local/bin
+            displayName: Install Terraform
+            workingDirectory: $(Agent.TempDirectory)
+
+          - bash: terraform fmt -check -recursive infra
+            displayName: Check formatting
+
+          - task: AzureCLI@2
+            displayName: Init, validate, plan
+            inputs:
+              azureSubscription: sc-azure-baseline-dev
+              scriptType: bash
+              scriptLocation: inlineScript
+              addSpnToEnvironment: true
+              workingDirectory: infra/baseline
+              inlineScript: |
+                set -euo pipefail
+                export ARM_CLIENT_ID="$servicePrincipalId"
+                export ARM_TENANT_ID="$tenantId"
+                export ARM_ADO_PIPELINE_SERVICE_CONNECTION_ID="$AZURESUBSCRIPTION_SERVICE_CONNECTION_ID"
+                terraform init -input=false -lockfile=readonly
+                terraform validate
+                terraform plan -input=false -lock-timeout=5m -out=tfplan
+            env:
+              SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+              TF_VAR_subscription_id: $(subscription_id)
+              TF_VAR_sql_admin_object_id: $(sql_admin_object_id)
+
+          # Keep the exact plan that will be approved (main only)
+          - publish: infra/baseline/tfplan
+            artifact: tfplan
+            displayName: Save plan
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+
+  - stage: Apply
+    dependsOn: Plan
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: apply
+        environment: infra-dev # waits here for approval
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - download: current
+                  artifact: tfplan
+
+                - bash: |
+                    set -euo pipefail
+                    ZIP="terraform_$(TF_VERSION)_linux_amd64.zip"
+                    URL="https://releases.hashicorp.com/terraform/$(TF_VERSION)"
+                    curl -fsSLO "$URL/$ZIP"
+                    curl -fsSL "$URL/terraform_$(TF_VERSION)_SHA256SUMS" | grep "$ZIP" | sha256sum -c -
+                    sudo unzip -o "$ZIP" terraform -d /usr/local/bin
+                  displayName: Install Terraform
+                  workingDirectory: $(Agent.TempDirectory)
+
+                - task: AzureCLI@2
+                  displayName: Apply approved plan
+                  inputs:
+                    azureSubscription: sc-azure-baseline-dev
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    addSpnToEnvironment: true
+                    workingDirectory: infra/baseline
+                    inlineScript: |
+                      set -euo pipefail
+                      export ARM_CLIENT_ID="$servicePrincipalId"
+                      export ARM_TENANT_ID="$tenantId"
+                      export ARM_ADO_PIPELINE_SERVICE_CONNECTION_ID="$AZURESUBSCRIPTION_SERVICE_CONNECTION_ID"
+                      terraform init -input=false -lockfile=readonly
+                      terraform apply -input=false -lock-timeout=5m "$(Pipeline.Workspace)/tfplan/tfplan"
+                  env:
+                    SYSTEM_ACCESSTOKEN: $(System.AccessToken)
