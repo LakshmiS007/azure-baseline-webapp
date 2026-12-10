@@ -61,3 +61,8 @@ variable "enable_appgw" {
   type        = bool
   default     = false
 }
+
+variable "sql_admin_object_id" {
+  description = "Entra object ID of the SQL admin (fixed, not whoever runs Terraform)"
+  type        = string
+}

@@ -9,7 +9,7 @@ resource "azurerm_mssql_server" "main" {
   # Entra ID-only auth: no SQL username/password exists at all
   azuread_administrator {
     login_username              = "sql-entra-admin"
-    object_id                   = data.azurerm_client_config.current.object_id
+    object_id                   = var.sql_admin_object_id
     tenant_id                   = data.azurerm_client_config.current.tenant_id
     azuread_authentication_only = true
   }
